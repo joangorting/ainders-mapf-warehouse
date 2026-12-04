@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: 104,283 Best-Known-Solution Improvements across the Four Official Warehouse Benchmarks"
+message: "If you use these verified MAPF warehouse solutions, solver, or verifiers, please cite this work."
+type: dataset
+version: "1.0.0"
+date-released: "2026-12-04"
+authors:
+  - family-names: Houlberg
+    given-names: Anders
+    affiliation: Ainders (ainders.dk)
+    alias: "Research Lead"
+  - name: "Joan, Anton, and Gemini (Ainders Math Lab AI Research Team)"
+    affiliation: Ainders (ainders.dk)
+publisher:
+  name: Ainders
+  website: https://www.ainders.dk
+license: MIT
+keywords:
+  - MAPF
+  - multi-agent path finding
+  - warehouse robotics
+  - sum-of-costs
+  - tracker.pathfinding.ai
+  - Ainders

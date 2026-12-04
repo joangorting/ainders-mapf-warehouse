@@ -1,0 +1,22 @@
+{
+  "updated_utc": "2026-12-03T06:48:41Z",
+  "elapsed_hours": 8.968,
+  "scenarios_swept_phase1": 100,
+  "total_verified_bks_beats": 59750,
+  "total_closed_optimal": 6,
+  "total_soc_reduction": 531489570,
+  "by_map": {
+    "warehouse-20-40-10-2-1": {
+      "beats": 33151,
+      "closed": 0,
+      "total_gain": 427158951,
+      "max_single_gain": 119322
+    },
+    "warehouse-20-40-10-2-2": {
+      "beats": 26599,
+      "closed": 6,
+      "total_gain": 104330619,
+      "max_single_gain": 51576
+    }
+  }
+}

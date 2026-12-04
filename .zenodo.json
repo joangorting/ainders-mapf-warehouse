@@ -1,0 +1,33 @@
+{
+  "title": "Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: 104,227 Best-Known-Solution Improvements across the Four Official Warehouse Benchmarks",
+  "upload_type": "dataset",
+  "version": "1.0.0",
+  "publication_date": "2026-12-04",
+  "description": "Open-science benchmark artifact package containing 104,227 unique, independently verified Sum-of-Costs (SOC) improvements over public tracker.pathfinding.ai Best Known Solutions (BKS) across all four official automated-warehouse MAPF grid benchmarks: warehouse-10-20-10-2-1 (24,449 beats) and warehouse-10-20-10-2-2 (20,028 beats) computed on Mac Studio M4 Max (44,477 total), plus warehouse-20-40-10-2-1 (33,151 beats, SOC reduction 427,158,951) and warehouse-20-40-10-2-2 (26,599 beats, SOC reduction 104,330,619, 6 proven optimal) computed on MacBook Pro M5 Max (59,750 unique total). Includes complete compressed solution plans, tracker-formatted CSV submission batches, SHA-256 checksums, solver source, and two independent exact collision-free feasibility verifiers (Python verify_mapf.py passing 1 positive + RLE + 4 negative controls, and C++ verifier.cpp). Version 1.0.0 publishes the verified dataset prior to official tracker.pathfinding.ai API key issuance; version 1.1.0 will append official tracker API verification receipts under the same Zenodo Concept DOI.",
+  "creators": [
+    {
+      "name": "Houlberg, Anders",
+      "affiliation": "Ainders (ainders.dk)"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Joan, Anton, and Gemini (Ainders Math Lab AI Research Team)",
+      "affiliation": "Ainders (ainders.dk)",
+      "type": "Researcher"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "MAPF",
+    "multi-agent path finding",
+    "automated warehouse",
+    "AutoStore",
+    "warehouse robotics",
+    "sum-of-costs optimization",
+    "benchmark solutions",
+    "independent verification",
+    "Ainders"
+  ],
+  "notes": "Research Lead: Anders Houlberg (Ainders, https://www.ainders.dk). AI Research Contributors: Joan (MacBook Pro M5 Max), Anton (Mac Studio M4 Max), and Gemini. Publisher: Ainders (ainders.dk). Version 1.0.0 is published prior to tracker.pathfinding.ai API key issuance; v1.1.0 will append official tracker API verification receipts under the same Zenodo Concept DOI."
+}

@@ -1,6 +1,8 @@
 // Standalone, zero-shared-code exact MAPF verifier & tracker.pathfinding.ai CSV exporter.
 // Classical MAPF semantics (stay-at-target, 4-connected grid, top-left (0,0) when flip_up_down=FALSE).
-// Build: clang++ -O3 -std=c++20 -Wall -Wextra -o bin/mapf_verify src/verifier.cpp
+// Hardened for v1.1.0 offline corpus replay: C++17, requires all 7 CSV columns, nonnegative integer
+// solution_cost, explicit TRUE/FALSE flip_up_down, strict RLE validation, and optional verified TSV output.
+// Build: c++ -O3 -std=c++17 -Wall -Wextra -Werror -o mapf_verify code/verifier.cpp
 
 #include <algorithm>
 #include <cctype>
@@ -8,10 +10,12 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -26,7 +30,7 @@ struct GridMap {
         return x >= 0 && x < width && y >= 0 && y < height;
     }
     inline bool is_passable(int x, int y) const {
-        return in_bounds(x, y) && passable[y * width + x] != 0;
+        return in_bounds(x, y) && passable[static_cast<size_t>(y) * width + x] != 0;
     }
     inline int cell_id(int x, int y) const {
         return y * width + x;
@@ -44,6 +48,29 @@ struct VerifyResult {
     int64_t makespan = -1;
     std::string error;
 };
+
+bool parse_strict_nonneg_int64(const std::string& s, int64_t& out, int64_t min_val = 0) {
+    if (s.empty()) return false;
+    int64_t val = 0;
+    for (char c : s) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+        int d = c - '0';
+        if (val > (std::numeric_limits<int64_t>::max() - d) / 10) return false;
+        val = val * 10 + d;
+    }
+    if (val < min_val) return false;
+    out = val;
+    return true;
+}
+
+bool is_safe_name(const std::string& s) {
+    if (s.empty()) return false;
+    if (s.find("..") != std::string::npos) return false;
+    for (char c : s) {
+        if (c == '/' || c == '\\' || c == '\0') return false;
+    }
+    return true;
+}
 
 GridMap load_map(const std::string& path) {
     std::ifstream in(path);
@@ -72,7 +99,7 @@ GridMap load_map(const std::string& path) {
             for (int x = 0; x < g.width; ++x) {
                 char c = line[x];
                 bool ok = (c == '.' || c == 'G' || c == 'S');
-                g.passable[row * g.width + x] = ok ? 1 : 0;
+                g.passable[static_cast<size_t>(row) * g.width + x] = ok ? 1 : 0;
             }
             ++row;
         }
@@ -82,11 +109,10 @@ GridMap load_map(const std::string& path) {
     return g;
 }
 
-std::vector<AgentTask> load_scen(const std::string& path, int k) {
+std::vector<AgentTask> load_scen_all(const std::string& path) {
     std::ifstream in(path);
     if (!in) throw std::runtime_error("Cannot open scen file: " + path);
     std::vector<AgentTask> tasks;
-    tasks.reserve(k);
     std::string line;
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -99,12 +125,17 @@ std::vector<AgentTask> load_scen(const std::string& path, int k) {
             throw std::runtime_error("Malformed scen line: " + line);
         }
         tasks.push_back({sx, sy, gx, gy});
-        if (static_cast<int>(tasks.size()) == k) break;
-    }
-    if (static_cast<int>(tasks.size()) < k) {
-        throw std::runtime_error("Scen file has fewer than " + std::to_string(k) + " agents");
     }
     return tasks;
+}
+
+std::vector<AgentTask> load_scen(const std::string& path, int k) {
+    auto all = load_scen_all(path);
+    if (static_cast<int>(all.size()) < k) {
+        throw std::runtime_error("Scen file has fewer than " + std::to_string(k) + " agents");
+    }
+    all.resize(static_cast<size_t>(k));
+    return all;
 }
 
 bool decode_rle_plan(const std::string& encoded, std::string& out, std::string& err, bool strict_rle = false) {
@@ -118,6 +149,10 @@ bool decode_rle_plan(const std::string& encoded, std::string& out, std::string& 
         }
         int64_t count = 0;
         bool has_digits = false;
+        if (strict_rle && encoded[i] == '0') {
+            err = "Strict RLE forbids zero or leading-zero run-length count";
+            return false;
+        }
         while (i < n && std::isdigit(static_cast<unsigned char>(encoded[i]))) {
             has_digits = true;
             count = count * 10 + (encoded[i] - '0');
@@ -282,7 +317,6 @@ VerifyResult verify_solution(
             if (t > 0) {
                 int prev = ((t - 1) < static_cast<int>(p.size())) ? p[t - 1] : p.back();
                 if (prev != cur) {
-                    // Check if whoever was at `cur` at t-1 moved to `prev` at t.
                     if (prev_occ_time[cur] == t - 1) {
                         int j = prev_occ_agent[cur];
                         if (j != i) {
@@ -299,7 +333,6 @@ VerifyResult verify_solution(
                 }
             }
         }
-        // Snapshot t occupancy for swap check at t+1.
         for (int i = 0; i < k; ++i) {
             const auto& p = paths[i];
             int cur = (t < static_cast<int>(p.size())) ? p[t] : p.back();
@@ -334,9 +367,6 @@ std::vector<std::string> split_plan_lines(const std::string& plan_str) {
         }
     }
     lines.push_back(cur);
-    // If plan_str ended with a trailing newline, remove empty trailing element only if >0 lines?
-    // Actually in MAPF Tracker, k lines separated by k-1 '\n' means NO trailing '\n'.
-    // Wait: for agent with 0 moves (start == goal), its line is empty string "".
     return lines;
 }
 
@@ -400,16 +430,9 @@ int run_selftest() {
     GridMap g;
     g.width = 4;
     g.height = 3;
-    // Row 0: ....
-    // Row 1: .T..
-    // Row 2: ....
     g.passable.assign(12, 1);
     g.passable[1 * 4 + 1] = 0; // obstacle at (1,1)
 
-    // Positive control: 2 agents cleanly pass around obstacle.
-    // Agent 0: (0,0) -> (3,0): rrr (cost 3)
-    // Agent 1: (3,0) -> (0,0): ddlllu -> wait, (3,0)->(3,1)->(3,2)->(2,2)->(1,2)->(0,2)->(0,1)->(0,0) = ddllluu (cost 7)
-    // Check collision: A0 at (3,0) at t=3; A1 starts (3,0) at t=0, moves (3,1) at t=1. Safe!
     std::vector<AgentTask> tasks = {{0, 0, 3, 0}, {3, 0, 0, 0}};
     auto r_pos = verify_solution(g, tasks, {"3r", "2d3l2u"}, false, true, 10);
     if (!r_pos.ok || r_pos.soc != 10) {
@@ -417,48 +440,40 @@ int run_selftest() {
         return 1;
     }
 
-    // Tamper 1: out of bounds
     auto r1 = verify_solution(g, {{0, 0, 0, 0}}, {"u"});
     if (r1.ok) { std::cerr << "FAIL tamper 1 (OOB) was accepted!\n"; return 1; }
 
-    // Tamper 2: obstacle hit at (1,1)
     auto r2 = verify_solution(g, {{0, 1, 2, 1}}, {"rr"});
     if (r2.ok) { std::cerr << "FAIL tamper 2 (obstacle) was accepted!\n"; return 1; }
 
-    // Tamper 3: vertex collision mid-path at (1,0) t=1
     auto r3 = verify_solution(g, {{0, 0, 2, 0}, {2, 0, 0, 0}}, {"rr", "ll"});
     if (r3.ok) { std::cerr << "FAIL tamper 3 (vertex collision) was accepted!\n"; return 1; }
 
-    // Tamper 4: vertex collision with agent parked at goal!
-    // Agent 0: (1,0) -> (1,0) stays forever. Agent 1: (0,0) -> (2,0) via (1,0) at t=1.
     auto r4 = verify_solution(g, {{1, 0, 1, 0}, {0, 0, 2, 0}}, {"", "rr"});
     if (r4.ok) { std::cerr << "FAIL tamper 4 (parked-at-goal collision) was accepted!\n"; return 1; }
 
-    // Tamper 5: edge/swap collision (0,0)<->(1,0) at t=0->1
     auto r5 = verify_solution(g, {{0, 0, 1, 0}, {1, 0, 0, 0}}, {"r", "l"});
     if (r5.ok) { std::cerr << "FAIL tamper 5 (edge swap) was accepted!\n"; return 1; }
 
-    // Tamper 6: wrong goal
     auto r6 = verify_solution(g, {{0, 0, 2, 0}}, {"r"});
     if (r6.ok) { std::cerr << "FAIL tamper 6 (wrong goal) was accepted!\n"; return 1; }
 
-    // Tamper 7: wrong expected SOC
     auto r7 = verify_solution(g, tasks, {"3r", "2d3l2u"}, false, true, 9);
     if (r7.ok) { std::cerr << "FAIL tamper 7 (SOC mismatch) was accepted!\n"; return 1; }
 
-    // Tamper 8: strict RLE rejects "1r"
     auto r8 = verify_solution(g, {{0, 0, 1, 0}}, {"1r"}, false, true);
     if (r8.ok) { std::cerr << "FAIL tamper 8 (strict RLE 1r) was accepted!\n"; return 1; }
 
-    // Trailing waits at goal do NOT inflate SOC, but wait before leaving goal DOES!
-    // (0,0)->(1,0)->(1,0)->(0,0)->(1,0): r w l r -> arrival = 4; trailing ww -> still 4.
+    auto r8b = verify_solution(g, {{0, 0, 2, 0}}, {"02r"}, false, true);
+    if (r8b.ok) { std::cerr << "FAIL tamper 8b (strict RLE leading zero 02r) was accepted!\n"; return 1; }
+
     auto r9 = verify_solution(g, {{0, 0, 1, 0}}, {"rwlrww"}, false, false, 4);
     if (!r9.ok || r9.soc != 4) {
         std::cerr << "FAIL stay-at-goal SOC semantics: " << r9.error << "\n";
         return 1;
     }
 
-    std::cout << "SELFTEST PASS: 1 positive control + 8 negative tamper controls + stay-at-goal SOC verified.\n";
+    std::cout << "SELFTEST PASS: 1 positive control + 9 negative tamper controls + stay-at-goal SOC verified.\n";
     return 0;
 }
 
@@ -499,14 +514,14 @@ int main(int argc, char** argv) {
             std::cerr << "Usage:\n"
                       << "  mapf_verify --selftest\n"
                       << "  mapf_verify --map <map> --scen <scen> --k <k> --plan <plan_file> [--expected-cost <c>] [--strict-rle]\n"
-                      << "  mapf_verify --verify-csv <csv> --bench-dir <benchmarks_dir> [--strict-rle]\n"
+                      << "  mapf_verify --verify-csv <csv> --bench-dir <benchmarks_dir> [--strict-rle] [--emit-verified-tsv <tsv>]\n"
                       << "  mapf_verify --export-csv <out_csv> --map <map> --scen <scen> --k <k> --plan <plan_file> "
                       << "--map-name <name> --scen-type <even|random> --type-id <id> [--append]\n";
             return 2;
         }
 
         std::string mode;
-        std::string map_path, scen_path, plan_path, plan_dir, csv_path, bench_dir;
+        std::string map_path, scen_path, plan_path, plan_dir, csv_path, bench_dir, emit_tsv_path;
         std::string map_name, scen_type;
         int k = -1, type_id = -1;
         int64_t expected_cost = -1;
@@ -523,6 +538,7 @@ int main(int argc, char** argv) {
             else if (arg == "--verify-csv") { mode = "verify_csv"; csv_path = next(); }
             else if (arg == "--export-csv") { mode = "export_csv"; csv_path = next(); }
             else if (arg == "--batch-export-csv") { mode = "batch_export_csv"; csv_path = next(); }
+            else if (arg == "--emit-verified-tsv") emit_tsv_path = next();
             else if (arg == "--map") map_path = next();
             else if (arg == "--scen") scen_path = next();
             else if (arg == "--plan") plan_path = next();
@@ -541,6 +557,7 @@ int main(int argc, char** argv) {
         if (mode == "selftest") return run_selftest();
 
         if (mode == "verify_csv") {
+            if (bench_dir.empty()) throw std::runtime_error("--bench-dir is required for --verify-csv");
             auto rows = parse_csv_file(csv_path);
             if (rows.size() < 2) throw std::runtime_error("CSV has no data rows");
             const auto& hdr = rows[0];
@@ -551,27 +568,89 @@ int main(int argc, char** argv) {
             int c_map = col("map_name"), c_st = col("scen_type"), c_tid = col("type_id");
             int c_k = col("agent_count"), c_plan = col("solution_plan");
             int c_flip = col("flip_up_down"), c_cost = col("solution_cost");
-            if (c_map < 0 || c_st < 0 || c_tid < 0 || c_k < 0 || c_plan < 0)
-                throw std::runtime_error("CSV missing required columns");
+            if (c_map < 0 || c_st < 0 || c_tid < 0 || c_k < 0 || c_plan < 0 || c_flip < 0 || c_cost < 0)
+                throw std::runtime_error(
+                    "CSV missing one or more required 7 columns "
+                    "(map_name,scen_type,type_id,agent_count,solution_plan,flip_up_down,solution_cost)"
+                );
 
-            std::string cached_map_name;
-            GridMap g;
+            std::ofstream tsv_out;
+            if (!emit_tsv_path.empty()) {
+                tsv_out.open(emit_tsv_path, std::ios::trunc);
+                if (!tsv_out) throw std::runtime_error("Cannot open --emit-verified-tsv output: " + emit_tsv_path);
+                tsv_out << "row_index\tmap_name\tscen_type\ttype_id\tagent_count\tflip_up_down\trecomputed_soc\tmakespan\n";
+            }
+
+            std::unordered_map<std::string, GridMap> map_cache;
+            std::unordered_map<std::string, std::vector<AgentTask>> scen_cache;
             int passed = 0;
+
             for (size_t r = 1; r < rows.size(); ++r) {
                 const auto& row = rows[r];
-                std::string mn = row[c_map];
-                std::string st = row[c_st];
-                int tid = std::stoi(row[c_tid]);
-                int ak = std::stoi(row[c_k]);
-                bool flip = (c_flip >= 0 && row[c_flip] == "TRUE");
-                int64_t claimed = (c_cost >= 0 && !row[c_cost].empty()) ? std::stoll(row[c_cost]) : -1;
-
-                if (mn != cached_map_name) {
-                    g = load_map(bench_dir + "/maps/" + mn + ".map");
-                    cached_map_name = mn;
+                if (row.size() != hdr.size()) {
+                    std::cerr << "FAIL CSV row " << r << ": column count (" << row.size()
+                              << ") != header count (" << hdr.size() << ")\n";
+                    return 1;
                 }
+                const std::string& mn = row[c_map];
+                const std::string& st = row[c_st];
+                if (!is_safe_name(mn)) {
+                    std::cerr << "FAIL CSV row " << r << ": invalid map_name '" << mn << "'\n";
+                    return 1;
+                }
+                if (st != "even" && st != "random") {
+                    std::cerr << "FAIL CSV row " << r << ": invalid scen_type '" << st << "'\n";
+                    return 1;
+                }
+
+                int64_t tid64 = 0, ak64 = 0, claimed = -1;
+                if (!parse_strict_nonneg_int64(row[c_tid], tid64, 1) || tid64 > std::numeric_limits<int>::max()) {
+                    std::cerr << "FAIL CSV row " << r << ": invalid type_id '" << row[c_tid] << "'\n";
+                    return 1;
+                }
+                if (!parse_strict_nonneg_int64(row[c_k], ak64, 1) || ak64 > std::numeric_limits<int>::max()) {
+                    std::cerr << "FAIL CSV row " << r << ": invalid agent_count '" << row[c_k] << "'\n";
+                    return 1;
+                }
+                if (!parse_strict_nonneg_int64(row[c_cost], claimed, 0)) {
+                    std::cerr << "FAIL CSV row " << r << ": missing or malformed nonnegative integer solution_cost '"
+                              << row[c_cost] << "'\n";
+                    return 1;
+                }
+
+                const std::string& flip_str = row[c_flip];
+                bool flip = false;
+                if (flip_str == "TRUE") {
+                    flip = true;
+                } else if (flip_str == "FALSE") {
+                    flip = false;
+                } else {
+                    std::cerr << "FAIL CSV row " << r << ": unrecognized flip_up_down orientation '"
+                              << flip_str << "' (must be TRUE or FALSE)\n";
+                    return 1;
+                }
+
+                int tid = static_cast<int>(tid64);
+                int ak = static_cast<int>(ak64);
+
+                auto mit = map_cache.find(mn);
+                if (mit == map_cache.end()) {
+                    mit = map_cache.emplace(mn, load_map(bench_dir + "/maps/" + mn + ".map")).first;
+                }
+                const GridMap& g = mit->second;
+
                 std::string sp = bench_dir + "/scen-" + st + "/" + mn + "-" + st + "-" + std::to_string(tid) + ".scen";
-                auto tasks = load_scen(sp, ak);
+                auto sit = scen_cache.find(sp);
+                if (sit == scen_cache.end()) {
+                    sit = scen_cache.emplace(sp, load_scen_all(sp)).first;
+                }
+                const auto& all_tasks = sit->second;
+                if (static_cast<int>(all_tasks.size()) < ak) {
+                    std::cerr << "FAIL CSV row " << r << ": scen file has fewer than " << ak << " agents\n";
+                    return 1;
+                }
+                std::vector<AgentTask> tasks(all_tasks.begin(), all_tasks.begin() + ak);
+
                 auto lines = split_plan_lines(row[c_plan]);
                 auto vr = verify_solution(g, tasks, lines, flip, strict_rle, claimed);
                 if (!vr.ok) {
@@ -579,15 +658,19 @@ int main(int argc, char** argv) {
                               << " k=" << ak << "): " << vr.error << "\n";
                     return 1;
                 }
+                if (tsv_out.is_open()) {
+                    tsv_out << r << "\t" << mn << "\t" << st << "\t" << tid << "\t" << ak << "\t"
+                            << flip_str << "\t" << vr.soc << "\t" << vr.makespan << "\n";
+                }
                 ++passed;
             }
+            if (tsv_out.is_open()) tsv_out.flush();
             std::cout << "CSV VERIFY PASS: " << passed << " rows verified cleanly.\n";
             return 0;
         }
 
         if (mode == "batch_export_csv") {
             auto g = load_map(map_path);
-            // Collect k<k>_soc<soc>.plan files in plan_dir, keeping lowest soc per k.
             std::regex pat("^k([0-9]+)_soc([0-9]+)\\.plan$");
             struct Entry { int k; int64_t soc; std::string path; };
             std::vector<Entry> entries;
@@ -611,7 +694,6 @@ int main(int argc, char** argv) {
                 if (a.k != b.k) return a.k < b.k;
                 return a.soc < b.soc;
             });
-            // Deduplicate by k keeping lowest soc
             std::vector<Entry> dedup;
             for (const auto& e : entries) {
                 if (dedup.empty() || dedup.back().k != e.k) dedup.push_back(e);
@@ -663,7 +745,6 @@ int main(int argc, char** argv) {
                 std::cerr << "EXPORT ABORTED (invalid plan): " << vr.error << "\n";
                 return 1;
             }
-            // Trim trailing waits at goal and RLE encode cleanly.
             std::string rle_joined;
             std::vector<std::string> rle_lines(k);
             for (int i = 0; i < k; ++i) {
@@ -675,7 +756,6 @@ int main(int argc, char** argv) {
                 if (i > 0) rle_joined.push_back('\n');
                 rle_joined += rle_lines[i];
             }
-            // Re-verify encoded lines strictly!
             auto vr2 = verify_solution(g, tasks, rle_lines, false, true, vr.soc);
             if (!vr2.ok) {
                 std::cerr << "EXPORT INTERNAL ERROR (RLE re-verify failed): " << vr2.error << "\n";
@@ -699,7 +779,6 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        // Default: verify single plan file.
         auto g = load_map(map_path);
         auto tasks = load_scen(scen_path, k);
         auto lines = read_plan_file(plan_path);

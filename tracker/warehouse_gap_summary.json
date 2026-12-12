@@ -1,0 +1,49 @@
+{
+  "snapshot_utc": "2026-12-02T21:32:41Z",
+  "maps": {
+    "warehouse-10-20-10-2-1": {
+      "owner": "studio",
+      "total_instances": 32493,
+      "closed": 7439,
+      "open": 25054,
+      "open_pct": 77.11,
+      "total_open_gap": 168386674,
+      "mono_violations": 11006,
+      "max_gap": 153708,
+      "max_gap_instance": "random-3 k=915"
+    },
+    "warehouse-10-20-10-2-2": {
+      "owner": "studio",
+      "total_instances": 37230,
+      "closed": 17133,
+      "open": 20097,
+      "open_pct": 53.98,
+      "total_open_gap": 59656005,
+      "mono_violations": 7121,
+      "max_gap": 17803,
+      "max_gap_instance": "random-6 k=999"
+    },
+    "warehouse-20-40-10-2-1": {
+      "owner": "macbook",
+      "total_instances": 47730,
+      "closed": 13472,
+      "open": 34258,
+      "open_pct": 71.77,
+      "total_open_gap": 451620634,
+      "mono_violations": 17812,
+      "max_gap": 121455,
+      "max_gap_instance": "random-4 k=1000"
+    },
+    "warehouse-20-40-10-2-2": {
+      "owner": "macbook",
+      "total_instances": 49990,
+      "closed": 22597,
+      "open": 27393,
+      "open_pct": 54.8,
+      "total_open_gap": 106979451,
+      "mono_violations": 9180,
+      "max_gap": 51717,
+      "max_gap_instance": "even-5 k=1011"
+    }
+  }
+}

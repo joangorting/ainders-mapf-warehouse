@@ -1,0 +1,139 @@
+{
+  "generated_utc": "2026-12-05T21:01:58Z",
+  "host": "MacBook (Joan Gemini Lead)",
+  "live_tracker_date_utc": "2026-12-05T20:33:15Z",
+  "live_tracker_identical_to_dec02_all_4_maps": true,
+  "live_tracker_meta": {
+    "warehouse-20-40-10-2-1": {
+      "rows": 47730,
+      "sha256": "1efd3890df685f53fdba0b000edb2fa0873f1c3368e73e48b87de77271886480"
+    },
+    "warehouse-20-40-10-2-2": {
+      "rows": 49990,
+      "sha256": "a85ec8837ffedafc6e05605478554eb32501155e5413717c8eb2ff84589a9a91"
+    },
+    "warehouse-10-20-10-2-1": {
+      "rows": 32493,
+      "sha256": "4304b857d4686acca83088619d6bd80a7ec6c323c5c20867ef9ea27cf39ff453"
+    },
+    "warehouse-10-20-10-2-2": {
+      "rows": 37230,
+      "sha256": "e2a7450a0b06cb8c74cd00f55f8a765291ea04e1bd4cd972824ad9ecdbcaf5a9"
+    }
+  },
+  "studio_archive": {
+    "filename": "studio_warehouse_10_20_cascade_csv_gz.tar",
+    "sha256": "0f33f057fac5091f60bfcdcbb4aa6ecbe4bbe72f5debe653182860b201e771d5",
+    "shards_checked": 100,
+    "shards_passed": 100,
+    "shards_failed": 0,
+    "failed_details": [],
+    "studio_rows_replayed": 44477,
+    "studio_unique_instances": 44477
+  },
+  "macbook_replay_summary": {
+    "verifier": "/Users/projectfrits/math-lab-gemini/work/mapf-warehouse/bin/mapf_verify",
+    "csv_files_checked": 166,
+    "csv_files_passed": 166,
+    "csv_files_failed": 0,
+    "failed_details": [],
+    "total_csv_rows_replayed": 100442,
+    "unique_verified_instances": 59750,
+    "missing_from_live_tracker": 0,
+    "impossible_cost_below_lb_count": 0
+  },
+  "combined_replay_totals": {
+    "total_shards_checked": 266,
+    "total_shards_passed": 266,
+    "total_shards_failed": 0,
+    "total_csv_rows_replayed": 144919,
+    "unique_verified_instances": 104227
+  },
+  "pure_python_new_opt_double_check": {
+    "rows_checked": 6,
+    "passed": true,
+    "returncode": 0,
+    "output_tail": [
+      "ROW 4 [PASS] warehouse-20-40-10-2-2 even-7 k=380 SOC=83307 makespan=461 LB=83307 BKS=83311 delta=-4 NEW_BKS=True :: OK",
+      "ROW 5 [PASS] warehouse-20-40-10-2-2 even-7 k=383 SOC=84234 makespan=461 LB=84234 BKS=84236 delta=-2 NEW_BKS=True :: OK",
+      "ROW 6 [PASS] warehouse-20-40-10-2-2 even-7 k=384 SOC=84540 makespan=461 LB=84540 BKS=84543 delta=-3 NEW_BKS=True :: OK"
+    ]
+  },
+  "full_4map_rediff_totals": {
+    "unique_verified_plans": 104227,
+    "surviving_strict_bks_beats": 104227,
+    "total_soc_reduction": 682439398,
+    "exact_soc_eq_lb_total": 6,
+    "new_opt_closures_vs_live_bks": 6,
+    "ties_with_live_bks": 0,
+    "worse_than_live_bks": 0,
+    "missing_from_live_tracker": 0,
+    "impossible_cost_below_lb_count": 0
+  },
+  "by_map": {
+    "warehouse-20-40-10-2-1": {
+      "unique_verified_plans": 33151,
+      "surviving_strict_bks_beats": 33151,
+      "total_soc_reduction": 427158951,
+      "max_single_gain": 119322,
+      "exact_soc_eq_lb": 0,
+      "new_opt_closures_vs_live_bks": 0,
+      "ties_with_live_bks": 0,
+      "worse_than_live_bks": 0,
+      "missing_from_live_tracker": 0,
+      "impossible_cost_below_lb_count": 0,
+      "median_gap_pct_live_bks": 5.4379,
+      "median_gap_pct_ours": 0.5241,
+      "mean_gap_pct_live_bks": 9.509,
+      "mean_gap_pct_ours": 0.5833
+    },
+    "warehouse-20-40-10-2-2": {
+      "unique_verified_plans": 26599,
+      "surviving_strict_bks_beats": 26599,
+      "total_soc_reduction": 104330619,
+      "max_single_gain": 51576,
+      "exact_soc_eq_lb": 6,
+      "new_opt_closures_vs_live_bks": 6,
+      "ties_with_live_bks": 0,
+      "worse_than_live_bks": 0,
+      "missing_from_live_tracker": 0,
+      "impossible_cost_below_lb_count": 0,
+      "median_gap_pct_live_bks": 0.4303,
+      "median_gap_pct_ours": 0.0626,
+      "mean_gap_pct_live_bks": 2.1243,
+      "mean_gap_pct_ours": 0.0646
+    },
+    "warehouse-10-20-10-2-1": {
+      "unique_verified_plans": 24449,
+      "surviving_strict_bks_beats": 24449,
+      "total_soc_reduction": 101816107,
+      "max_single_gain": 142608,
+      "exact_soc_eq_lb": 0,
+      "new_opt_closures_vs_live_bks": 0,
+      "ties_with_live_bks": 0,
+      "worse_than_live_bks": 0,
+      "missing_from_live_tracker": 0,
+      "impossible_cost_below_lb_count": 0,
+      "median_gap_pct_live_bks": 6.4266,
+      "median_gap_pct_ours": 4.0254,
+      "mean_gap_pct_live_bks": 12.7099,
+      "mean_gap_pct_ours": 5.4849
+    },
+    "warehouse-10-20-10-2-2": {
+      "unique_verified_plans": 20028,
+      "surviving_strict_bks_beats": 20028,
+      "total_soc_reduction": 49133721,
+      "max_single_gain": 16408,
+      "exact_soc_eq_lb": 0,
+      "new_opt_closures_vs_live_bks": 0,
+      "ties_with_live_bks": 0,
+      "worse_than_live_bks": 0,
+      "missing_from_live_tracker": 0,
+      "impossible_cost_below_lb_count": 0,
+      "median_gap_pct_live_bks": 1.2807,
+      "median_gap_pct_ours": 0.6194,
+      "mean_gap_pct_live_bks": 3.9873,
+      "mean_gap_pct_ours": 0.761
+    }
+  }
+}

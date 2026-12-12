@@ -1,0 +1,82 @@
+{
+  "generated_utc": "2026-12-05T20:33:15Z",
+  "host": "MacBook (Joan Gemini Lead)",
+  "scope": "MacBook warehouse-20-40-* local shards (Studio warehouse-10-20-* shards not on Drive yet)",
+  "live_tracker_public_export": {
+    "warehouse-20-40-10-2-1": {
+      "object_id": "63761f255d814f08ecdbf3b0",
+      "http_status": 200,
+      "rows": 47730,
+      "bytes": 8671310,
+      "live_sha256": "1efd3890df685f53fdba0b000edb2fa0873f1c3368e73e48b87de77271886480",
+      "dec02_sha256": "1efd3890df685f53fdba0b000edb2fa0873f1c3368e73e48b87de77271886480",
+      "identical_to_dec02": true
+    },
+    "warehouse-10-20-10-2-1": {
+      "object_id": "63761f255d814f08ecdbf3b4",
+      "http_status": 200,
+      "rows": 32493,
+      "bytes": 5972247,
+      "live_sha256": "4304b857d4686acca83088619d6bd80a7ec6c323c5c20867ef9ea27cf39ff453",
+      "dec02_sha256": "4304b857d4686acca83088619d6bd80a7ec6c323c5c20867ef9ea27cf39ff453",
+      "identical_to_dec02": true
+    },
+    "warehouse-20-40-10-2-2": {
+      "object_id": "63761f255d814f08ecdbf3b5",
+      "http_status": 200,
+      "rows": 49990,
+      "bytes": 8641552,
+      "live_sha256": "a85ec8837ffedafc6e05605478554eb32501155e5413717c8eb2ff84589a9a91",
+      "dec02_sha256": "a85ec8837ffedafc6e05605478554eb32501155e5413717c8eb2ff84589a9a91",
+      "identical_to_dec02": true
+    },
+    "warehouse-10-20-10-2-2": {
+      "object_id": "63761f265d814f08ecdbf3b9",
+      "http_status": 200,
+      "rows": 37230,
+      "bytes": 6389270,
+      "live_sha256": "e2a7450a0b06cb8c74cd00f55f8a765291ea04e1bd4cd972824ad9ecdbcaf5a9",
+      "dec02_sha256": "e2a7450a0b06cb8c74cd00f55f8a765291ea04e1bd4cd972824ad9ecdbcaf5a9",
+      "identical_to_dec02": true
+    }
+  },
+  "replay_verification": {
+    "verifier": "/Users/projectfrits/math-lab-gemini/work/mapf-warehouse/bin/mapf_verify",
+    "csv_files_checked": 166,
+    "csv_files_passed": 166,
+    "csv_files_failed": 0,
+    "failed_details": [],
+    "total_csv_rows_replayed": 100442,
+    "unique_verified_instances": 59750,
+    "missing_from_live_tracker": 0,
+    "impossible_cost_below_lb_count": 0
+  },
+  "live_rediff_summary_macbook_half": {
+    "surviving_strict_bks_beats": 59750,
+    "total_soc_reduction": 531489570,
+    "exact_soc_eq_lb_total": 6,
+    "new_opt_closures_vs_live_bks": 6,
+    "by_map": {
+      "warehouse-20-40-10-2-1": {
+        "unique_verified_plans": 33151,
+        "surviving_beats_vs_live_bks": 33151,
+        "total_soc_gain": 427158951,
+        "max_single_gain": 119322,
+        "exact_soc_eq_lb": 0,
+        "new_opt_closures_vs_live_bks": 0,
+        "ties_with_live_bks": 0,
+        "worse_than_live_bks": 0
+      },
+      "warehouse-20-40-10-2-2": {
+        "unique_verified_plans": 26599,
+        "surviving_beats_vs_live_bks": 26599,
+        "total_soc_gain": 104330619,
+        "max_single_gain": 51576,
+        "exact_soc_eq_lb": 6,
+        "new_opt_closures_vs_live_bks": 6,
+        "ties_with_live_bks": 0,
+        "worse_than_live_bks": 0
+      }
+    }
+  }
+}

@@ -1,24 +1,27 @@
 cff-version: 1.2.0
-title: "Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: 104,283 Best-Known-Solution Improvements across the Four Official Warehouse Benchmarks"
-message: "If you use these verified MAPF warehouse solutions, solver, or verifiers, please cite this work."
+title: "Offline-Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: Median 0.5283% Gap to Lower Bound across 200 Scenarios (104,227 Prefixes vs. 2026-12-02 tracker.pathfinding.ai Snapshot)"
+message: "If you use these offline-verified MAPF warehouse solutions, frozen tracker snapshot, solver, or verifiers, please cite this work."
 type: dataset
-version: "1.0.0"
-date-released: "2026-12-04"
+version: "1.1.0"
+date-released: "2026-12-12"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24815736"
+    description: "Zenodo Concept DOI representing all versions of ainders-mapf-warehouse"
 authors:
   - family-names: Houlberg
     given-names: Anders
-    affiliation: Ainders (ainders.dk)
+    affiliation: "Ainders (ainders.dk)"
     alias: "Research Lead"
   - name: "Joan, Anton, and Gemini (Ainders Math Lab AI Research Team)"
-    affiliation: Ainders (ainders.dk)
-publisher:
-  name: Ainders
-  website: https://www.ainders.dk
+    website: "https://www.ainders.dk"
 license: MIT
+# Note: MovingAI benchmark files under benchmarks/ are redistributed under ODC-By 1.0 (see benchmarks/PROVENANCE.md); published by Ainders (https://www.ainders.dk).
 keywords:
   - MAPF
   - multi-agent path finding
-  - warehouse robotics
+  - automated warehouse
   - sum-of-costs
+  - offline verification
   - tracker.pathfinding.ai
   - Ainders

@@ -7,7 +7,7 @@ Verifies:
   2. Grid bounds (0 <= x < width, 0 <= y < height) at all timesteps.
   3. Passable cells only ('.' / 'G' / 'S' passable; '@' / 'T' / 'O' / 'W' blocked).
   4. Unit Manhattan step (|dx| + |dy| <= 1) per timestep.
-  5. Zero vertex collisions at any timestep t.
+  5. Zero vertex collisions at any timestep t (including after agents settle at goal).
   6. Zero edge/swap collisions between t-1 and t.
   7. All agents reach exact goal and remain at goal through makespan.
   8. Exact MAPF Tracker Sum-of-Costs: sum_i T_i where T_i is the earliest
@@ -19,7 +19,6 @@ Outputs MAPF Tracker compatible CSV rows (ASCII "udlrw" or RLE-compressed).
 import argparse
 import csv
 import hashlib
-import io
 import json
 import os
 import re
@@ -30,6 +29,13 @@ PASSABLE_CHARS = {".", "G", "S"}
 ACTION_DELTA = {
     "u": (0, -1),
     "d": (0, 1),
+    "l": (-1, 0),
+    "r": (1, 0),
+    "w": (0, 0),
+}
+ACTION_DELTA_FLIPPED = {
+    "u": (0, 1),
+    "d": (0, -1),
     "l": (-1, 0),
     "r": (1, 0),
     "w": (0, 0),
@@ -84,14 +90,30 @@ def parse_scen(scen_path: str, num_agents: int) -> Tuple[List[Tuple[int, int]], 
     return starts, goals
 
 
-def rle_decode(s: str) -> str:
+def rle_decode(s: str, strict_rle: bool = False) -> str:
     out: List[str] = []
     num_buf = ""
-    for ch in s.strip():
+    if strict_rle:
+        for ch in s:
+            if ch in (" ", "\t", "\r"):
+                raise ValueError(f"Unexpected whitespace {ch!r} in strict RLE string")
+    raw_str = s if strict_rle else s.strip()
+    for ch in raw_str:
         if ch.isdigit():
+            if strict_rle and not num_buf and ch == "0":
+                raise ValueError("Strict RLE forbids zero or leading-zero run-length count")
             num_buf += ch
+            if len(num_buf) > 8:
+                raise ValueError("Run-length count overflow")
         elif ch in ACTION_DELTA:
-            count = int(num_buf) if num_buf else 1
+            if num_buf:
+                count = int(num_buf)
+                if count <= 0:
+                    raise ValueError(f"Non-positive run-length count {count}")
+                if strict_rle and count == 1:
+                    raise ValueError("Strict RLE forbids explicit count 1")
+            else:
+                count = 1
             out.append(ch * count)
             num_buf = ""
         else:
@@ -142,22 +164,25 @@ def parse_lacam_result(path: str, num_agents: int) -> List[List[Tuple[int, int]]
 
 
 def parse_plan_actions(
-    plan_str: str, starts: List[Tuple[int, int]]
+    plan_str: str,
+    starts: List[Tuple[int, int]],
+    flip_up_down: bool = False,
+    strict_rle: bool = False,
 ) -> List[List[Tuple[int, int]]]:
     """Parse newline-separated action strings (raw udlrw or RLE) into per-agent coordinate trajectories."""
-    lines = plan_str.splitlines()
-    # Allow trailing empty line if file ends with newline, but require exact agent count
+    lines = plan_str.replace("\r", "").split("\n")
     if len(lines) == len(starts) + 1 and lines[-1] == "":
         lines = lines[:-1]
     if len(lines) != len(starts):
         raise ValueError(f"Plan has {len(lines)} agent lines, expected {len(starts)}")
+    delta_map = ACTION_DELTA_FLIPPED if flip_up_down else ACTION_DELTA
     agent_paths: List[List[Tuple[int, int]]] = []
     for i, raw in enumerate(lines):
-        acts = rle_decode(raw)
+        acts = rle_decode(raw, strict_rle=strict_rle)
         x, y = starts[i]
         traj = [(x, y)]
         for ch in acts:
-            dx, dy = ACTION_DELTA[ch]
+            dx, dy = delta_map[ch]
             x += dx
             y += dy
             traj.append((x, y))
@@ -183,7 +208,6 @@ def verify_trajectories(
         raise ValueError("Agent count mismatch")
 
     max_len = max((len(p) for p in trajectories), default=1)
-    makespan = max_len - 1
 
     # Pad each trajectory to max_len by holding its last position (matching MAPF Tracker engine)
     padded: List[List[Tuple[int, int]]] = []
@@ -226,7 +250,6 @@ def verify_trajectories(
                     )
 
         if t > 0:
-            # Check edge/swap collisions: i moves u->v while j moves v->u with u != v
             moves: Dict[Tuple[Tuple[int, int], Tuple[int, int]], int] = {}
             for i in range(n):
                 u = padded[i][t - 1]
@@ -249,7 +272,6 @@ def verify_trajectories(
         t_i = max_len - 1
         while t_i > 0 and p[t_i - 1] == g:
             t_i -= 1
-        # p[t_i] == g and for all t >= t_i, p[t] == g
         soc += t_i
         if t_i > true_makespan:
             true_makespan = t_i
@@ -276,9 +298,6 @@ def run_selftest() -> int:
     starts = [(0, 0), (2, 0)]
     goals = [(2, 0), (0, 0)]
 
-    # Positive control: agent 0 goes (0,0)->(1,0)->(2,0) while agent 1 detours via y=2 or y=0?
-    # Wait: (1,1) is '@'! So agent 1 goes (2,0)->(2,1)->(2,2)->(1,2)->(0,2)->(0,1)->(0,0) (6 steps)
-    # Agent 0 waits 1 or moves right immediately: t=0:(0,0),(2,0); t=1:(1,0),(2,1); t=2:(2,0),(2,2)...
     pos_traj = [
         [(0, 0), (1, 0), (2, 0)],
         [(2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1), (0, 0)],
@@ -286,10 +305,9 @@ def run_selftest() -> int:
     soc, mk, acts = verify_trajectories(width, height, grid, starts, goals, pos_traj)
     assert soc == 2 + 6 == 8 and mk == 6, f"Unexpected positive metrics: {soc}, {mk}"
     assert acts == ["rr", "ddlluu"], f"Unexpected acts: {acts}"
-    # RLE round-trip check
     rle = "\n".join(rle_encode(a) for a in acts)
     assert rle == "2r\n2d2l2u", f"Unexpected RLE: {rle!r}"
-    decoded = parse_plan_actions(rle, starts)
+    decoded = parse_plan_actions(rle, starts, flip_up_down=False, strict_rle=True)
     soc2, _, _ = verify_trajectories(width, height, grid, starts, goals, decoded, expected_cost=8)
     assert soc2 == 8
 
@@ -332,7 +350,7 @@ def run_selftest() -> int:
     # Negative control 4: Wrong goal
     neg_goal = [
         [(0, 0), (1, 0), (2, 0)],
-        [(2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)],  # stops at (0,1) instead of (0,0)
+        [(2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)],
     ]
     try:
         verify_trajectories(width, height, grid, starts, goals, neg_goal)
@@ -341,19 +359,30 @@ def run_selftest() -> int:
     except ValueError as e:
         assert "goal" in str(e).lower(), f"Wrong error for NC4: {e}"
 
-    print("SELFTEST PASS: 1 positive + RLE round-trip + 4 negative controls (vertex, edge, obstacle, wrong_goal) all behaved as expected.")
+    # Negative control 5: Strict RLE rejects "1r" and "02r"
+    for bad in ("1r", "02r", "0r", "3z"):
+        try:
+            rle_decode(bad, strict_rle=True)
+            print(f"FAIL: Strict RLE did NOT reject {bad!r}!", file=sys.stderr)
+            return 1
+        except ValueError:
+            pass
+
+    print("SELFTEST PASS: 1 positive + RLE round-trip + 5 negative controls (vertex, edge, obstacle, wrong_goal, strict_rle) all behaved as expected.")
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Standalone MAPF Tracker verifier & CSV exporter")
-    ap.add_argument("--selftest", action="store_true", help="Run built-in positive and 4 negative control tests")
+    ap.add_argument("--selftest", action="store_true", help="Run built-in positive and negative control tests")
     ap.add_argument("--map", help="Path to MovingAI .map file")
     ap.add_argument("--scen", help="Path to MovingAI .scen file")
     ap.add_argument("--agents", "-N", type=int, help="Number of agents")
     ap.add_argument("--lacam-sol", help="Path to lacam3 result.txt output")
     ap.add_argument("--plan-file", help="Path to newline-separated udlrw/RLE plan file")
     ap.add_argument("--expected-cost", type=int, default=None, help="Expected Sum-of-Costs to cross-check")
+    ap.add_argument("--flip-up-down", choices=["TRUE", "FALSE"], default="FALSE", help="Explicit orientation flag")
+    ap.add_argument("--strict-rle", action="store_true", help="Enforce strict RLE decoding")
     ap.add_argument("--map-name", help="Map name for CSV metadata")
     ap.add_argument("--scen-type", help="Scenario type (random/even) for CSV metadata")
     ap.add_argument("--type-id", type=int, help="Scenario type_id (1..25) for CSV metadata")
@@ -378,7 +407,12 @@ def main() -> int:
         trajectories = parse_lacam_result(args.lacam_sol, args.agents)
     else:
         with open(args.plan_file, "r", encoding="utf-8") as f:
-            trajectories = parse_plan_actions(f.read(), starts)
+            trajectories = parse_plan_actions(
+                f.read(),
+                starts,
+                flip_up_down=(args.flip_up_down == "TRUE"),
+                strict_rle=args.strict_rle,
+            )
 
     soc, makespan, acts = verify_trajectories(
         width, height, grid, starts, goals, trajectories, expected_cost=args.expected_cost
@@ -400,10 +434,10 @@ def main() -> int:
             w = csv.writer(f)
             if args.lower_cost is not None:
                 w.writerow(["map_name", "scen_type", "type_id", "agents", "lower_cost", "solution_cost", "solution_plan", "flip_up_down"])
-                w.writerow([args.map_name, args.scen_type, args.type_id, args.agents, args.lower_cost, soc, plan_for_csv, "FALSE"])
+                w.writerow([args.map_name, args.scen_type, args.type_id, args.agents, args.lower_cost, soc, plan_for_csv, args.flip_up_down])
             else:
                 w.writerow(["map_name", "scen_type", "type_id", "agents", "solution_cost", "solution_plan", "flip_up_down"])
-                w.writerow([args.map_name, args.scen_type, args.type_id, args.agents, soc, plan_for_csv, "FALSE"])
+                w.writerow([args.map_name, args.scen_type, args.type_id, args.agents, soc, plan_for_csv, args.flip_up_down])
 
     if args.json:
         print(json.dumps({

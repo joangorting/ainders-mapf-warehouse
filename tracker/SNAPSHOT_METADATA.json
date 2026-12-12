@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.1.0",
+  "primary_frozen_snapshot": {
+    "snapshot_utc": "2026-12-02T21:32:41Z",
+    "source_portal": "https://tracker.pathfinding.ai/",
+    "source_endpoint_template": "https://fe2410d1.pathfinding.ai/api/instance/download/map/<object_id>",
+    "extractor_script": "code/build_tracker_snapshot.py",
+    "output_csv": "tracker/tracker_snapshot.csv",
+    "output_csv_rows": 167443,
+    "output_csv_sha256": "98ab0a8660c7ef95f9bef8e8bc1294b6fbddcd5517c4948f277635e0cb321085",
+    "source_summary_file": "tracker/warehouse_gap_summary.json",
+    "source_summary_sha256": "67c98358b86cea8d131865b362ead00170e38d7e846b59fe9ff612dfab67a98b",
+    "source_report_file": "tracker/GAP_TABLE_REPORT.md",
+    "source_report_sha256": "faeb2928c43773856de881d3b9ac94f2ff9d36754a8d2c76bcdd216cf47be12f",
+    "note_on_dates": "Source lower_date and bks_date (solution_date) values are preserved verbatim from the raw JSON responses and are distinct from snapshot_utc (the UTC time at which the responses were downloaded).",
+    "maps": [
+      {
+        "map_name": "warehouse-10-20-10-2-1",
+        "object_id": "63761f255d814f08ecdbf3b4",
+        "source_url": "https://fe2410d1.pathfinding.ai/api/instance/download/map/63761f255d814f08ecdbf3b4",
+        "raw_json_path": "tracker/raw_2026-12-02/warehouse-10-20-10-2-1.json",
+        "raw_rows": 32493,
+        "raw_bytes": 5972247,
+        "raw_sha256": "4304b857d4686acca83088619d6bd80a7ec6c323c5c20867ef9ea27cf39ff453"
+      },
+      {
+        "map_name": "warehouse-10-20-10-2-2",
+        "object_id": "63761f265d814f08ecdbf3b9",
+        "source_url": "https://fe2410d1.pathfinding.ai/api/instance/download/map/63761f265d814f08ecdbf3b9",
+        "raw_json_path": "tracker/raw_2026-12-02/warehouse-10-20-10-2-2.json",
+        "raw_rows": 37230,
+        "raw_bytes": 6389270,
+        "raw_sha256": "e2a7450a0b06cb8c74cd00f55f8a765291ea04e1bd4cd972824ad9ecdbcaf5a9"
+      },
+      {
+        "map_name": "warehouse-20-40-10-2-1",
+        "object_id": "63761f255d814f08ecdbf3b0",
+        "source_url": "https://fe2410d1.pathfinding.ai/api/instance/download/map/63761f255d814f08ecdbf3b0",
+        "raw_json_path": "tracker/raw_2026-12-02/warehouse-20-40-10-2-1.json",
+        "raw_rows": 47730,
+        "raw_bytes": 8671310,
+        "raw_sha256": "1efd3890df685f53fdba0b000edb2fa0873f1c3368e73e48b87de77271886480"
+      },
+      {
+        "map_name": "warehouse-20-40-10-2-2",
+        "object_id": "63761f255d814f08ecdbf3b5",
+        "source_url": "https://fe2410d1.pathfinding.ai/api/instance/download/map/63761f255d814f08ecdbf3b5",
+        "raw_json_path": "tracker/raw_2026-12-02/warehouse-20-40-10-2-2.json",
+        "raw_rows": 49990,
+        "raw_bytes": 8641552,
+        "raw_sha256": "a85ec8837ffedafc6e05605478554eb32501155e5413717c8eb2ff84589a9a91"
+      }
+    ]
+  },
+  "later_rediff_check": {
+    "snapshot_utc": "2026-12-05T20:33:15Z",
+    "generated_utc": "2026-12-05T21:01:58Z",
+    "identical_raw_responses_to_2026_12_02": true,
+    "separate_comparison_surviving_strict_beats": 104227,
+    "separate_comparison_lb_ties": 6,
+    "separate_comparison_total_soc_reduction": 682439398,
+    "preserved_reports": [
+      {
+        "path": "tracker/rediff_2026-12-05/v11_full_4map_rediff_replay_2026-12-05.json",
+        "sha256": "f456e5cd94b9e2d02733584f4117528762aa7edba41a6e31215cc9fefdc30e15"
+      },
+      {
+        "path": "tracker/rediff_2026-12-05/v11_macbook_rediff_replay_2026-12-05.json",
+        "sha256": "45761b3d8663dd30a1c07231c9aac9a31b750cd964f547926507046f326d4f8d"
+      }
+    ],
+    "note": "Re-fetching all four public tracker JSON responses at 2026-12-05T20:33:15Z yielded byte-for-byte identical SHA-256 digests to the 2026-12-02T21:32:41Z snapshot. Historical headline claims in this release are anchored to the 2026-12-02T21:32:41Z snapshot; the 2026-12-05T20:33:15Z check is recorded separately with its own UTC timestamp and hashes."
+  },
+  "official_tracker_api_submission_status": {
+    "status": "api_key_pending",
+    "submitted": 0,
+    "accepted": 0,
+    "superseded": 0,
+    "rejected": 0,
+    "note": "No official tracker.pathfinding.ai API submission has occurred yet because the submission API key has not been issued. Offline feasibility replay and historical snapshot beats do not establish live leaderboard acceptance."
+  }
+}

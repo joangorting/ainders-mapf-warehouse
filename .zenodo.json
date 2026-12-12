@@ -1,9 +1,9 @@
 {
-  "title": "Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: 104,227 Best-Known-Solution Improvements across the Four Official Warehouse Benchmarks",
+  "title": "Offline-Verified Multi-Agent Path Finding (MAPF) Solutions for Automated Warehouse Grids: Median 0.5283% Gap to Lower Bound across 200 Scenarios (104,227 Prefixes vs. 2026-12-02 tracker.pathfinding.ai Snapshot)",
   "upload_type": "dataset",
-  "version": "1.0.0",
-  "publication_date": "2026-12-04",
-  "description": "Open-science benchmark artifact package containing 104,227 unique, independently verified Sum-of-Costs (SOC) improvements over public tracker.pathfinding.ai Best Known Solutions (BKS) across all four official automated-warehouse MAPF grid benchmarks: warehouse-10-20-10-2-1 (24,449 beats) and warehouse-10-20-10-2-2 (20,028 beats) computed on Mac Studio M4 Max (44,477 total), plus warehouse-20-40-10-2-1 (33,151 beats, SOC reduction 427,158,951) and warehouse-20-40-10-2-2 (26,599 beats, SOC reduction 104,330,619, 6 proven optimal) computed on MacBook Pro M5 Max (59,750 unique total). Includes complete compressed solution plans, tracker-formatted CSV submission batches, SHA-256 checksums, solver source, and two independent exact collision-free feasibility verifiers (Python verify_mapf.py passing 1 positive + RLE + 4 negative controls, and C++ verifier.cpp). Version 1.0.0 publishes the verified dataset prior to official tracker.pathfinding.ai API key issuance; version 1.1.0 will append official tracker API verification receipts under the same Zenodo Concept DOI.",
+  "version": "1.1.0",
+  "publication_date": "2026-12-12",
+  "description": "Self-contained, offline-verifiable benchmark dataset and replay suite achieving a median Sum-of-Costs (SOC) gap of 0.5283% above the frozen 2026-12-02T21:32:41Z tracker.pathfinding.ai lower bound (median absolute gap 337; 6 exact SOC == LB optimal ties) across 200 official MovingAI automated-warehouse MAPF scenarios (4 grids x 25 even + 25 random scenarios) and 104,227 distinct ordered agent-count prefixes. Every one of the 144,919 packaged solution rows across 266 gzipped plan archives (44,477 Mac Studio rows + 100,442 MacBook rows across progressive rounds) is independently replayed from scratch during ./verify_all.sh via the shipped C++17 exact verifier (0 rejected, 0 skipped), complemented by an independent pure-Python cross-check sample of 18 winning plans covering all 4 maps, both scenario types per map, largest agent count k per map (up to k=1,040), 4 audit baseline instances, and all 6 SOC == LB ties. Against the frozen 2026-12-02T21:32:41Z tracker.pathfinding.ai snapshot (167,443 total instances; tracker_snapshot.csv SHA-256 98ab0a8660c7ef95f9bef8e8bc1294b6fbddcd5517c4948f277635e0cb321085), all 104,227 replayed winning plans satisfy LB <= SOC < BKS (0 missing, 0 below LB, 0 ties/worse), giving a combined SOC reduction of 682,439,398 (median gain 1.5340% vs. snapshot BKS; 104,026 of 104,227 prior BKS entries dated 2022; 22,713 gains strictly under 0.1%, 21.79%). A separate 2026-12-05T20:33:15Z public-export re-diff is preserved with its own timestamp and hashes, confirming byte-for-byte identical raw tracker responses on all four maps. Includes all 4 verbatim MovingAI .map grids, all 200 .scen files, raw frozen tracker JSON exports and deterministic extractor, C++17 and Python verifiers, positive and negative rejection controls, canonical per-key winning-rows index, and machine-readable replay receipt. Official tracker.pathfinding.ai API submission status: API key pending (submitted=0, accepted=0, superseded=0, rejected=0); offline replay and historical snapshot improvements do not establish live leaderboard acceptance. Targeted as the v1.1.0 version under Zenodo Concept DOI 10.5281/zenodo.24815736.",
   "creators": [
     {
       "name": "Houlberg, Anders",
@@ -22,12 +22,20 @@
     "MAPF",
     "multi-agent path finding",
     "automated warehouse",
-    "AutoStore",
     "warehouse robotics",
     "sum-of-costs optimization",
     "benchmark solutions",
-    "independent verification",
+    "offline verification",
+    "reproducible research",
+    "tracker.pathfinding.ai",
     "Ainders"
   ],
-  "notes": "Research Lead: Anders Houlberg (Ainders, https://www.ainders.dk). AI Research Contributors: Joan (MacBook Pro M5 Max), Anton (Mac Studio M4 Max), and Gemini. Publisher: Ainders (ainders.dk). Version 1.0.0 is published prior to tracker.pathfinding.ai API key issuance; v1.1.0 will append official tracker API verification receipts under the same Zenodo Concept DOI."
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.24815736",
+      "relation": "isVersionOf",
+      "resource_type": "dataset"
+    }
+  ],
+  "notes": "Research Lead: Anders Houlberg (Ainders, https://www.ainders.dk). Contributors: Joan, Anton, and Gemini — Published by Ainders (ainders.dk). Target Zenodo Concept DOI: 10.5281/zenodo.24815736 (prior v1.0.0 version DOI: 10.5281/zenodo.24815737). Official tracker.pathfinding.ai API key is pending (submitted=0, accepted=0, superseded=0, rejected=0). MovingAI .map and .scen benchmark files are redistributed verbatim under MovingAI attribution terms solely for offline reproducibility."
 }
